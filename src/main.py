@@ -4,54 +4,108 @@ import argparse
 import sys
 
 
-
+# Using Sequence is more flexible than specifying list[str], because the function only requires an ordered, indexable collection—not specifically a list.
 from collections.abc import Sequence
-from __future__ import annotations
+
+#from __future__ import annotations
 
 
-# Each handler imports its feature module only when that mode is chosen.
-# This keeps startup fast and lets `--help` work even while a module is
-# still being written.
-
+# --- Mode handlers --------------------------------------------------------
+# Each _run_* function below is the handler for one command-line mode, for
+# example `python -m src.main tool-chat`.
+#
+# How they are called:
+#   - build_parser() attaches each handler to its mode with set_defaults(func=...).
+#   - main() then calls args.func(args), so the right handler runs without an
+#     if/elif chain.
+#   - Every handler takes `args` (the parsed command-line input) so they all
+#     share one signature, even when a mode needs no arguments.
+# What they do:
+#   - Each handler imports its feature module only when that mode is chosen
+#     (a "lazy import"), then calls that module's run function.
+#   - This keeps startup fast, and `--help` still works even if a feature
+#     module is unfinished or has an error.
 def _run_template(args: argparse.Namespace) -> None:
+    # Lazy import: only load the templated chain when this mode is selected.
     from src.chains.templated_chain import run_templated_chain
 
+    # Pass the --topic value from the command line to the chain.
     run_templated_chain(args.topic)
 
 
 def _run_structured(args: argparse.Namespace) -> None:
+    # Lazy import: only load the structured-output chain when needed.
     from src.chains.structured_chain import run_structured_chain
 
+    # Pass the --input text from the command line to the chain.
     run_structured_chain(args.input)
 
 
 def _run_chat(args: argparse.Namespace) -> None:
+    # Lazy import: only load the basic chat module when needed.
     from src.chat.basic_chat import run_basic_chat
 
+    # Start a multi-turn chat loop that does not remember earlier turns.
     run_basic_chat()
 
 
 def _run_memory_chat(args: argparse.Namespace) -> None:
+    # Lazy import: only load the memory chat module when needed.
     from src.chat.memory_chat import run_memory_chat
 
+    # Start a multi-turn chat loop that keeps the conversation history.
     run_memory_chat()
 
 
 def _run_tool_chat(args: argparse.Namespace) -> None:
+    # Lazy import: only load the tool-calling module when needed.
     from src.tools.tool_chat import run_tool_chat
 
+    # Start a chat where the model decides which tool to call.
     run_tool_chat()
 
 
 # --- Argument parser ----------------------------------------------------
 
-
+# How build_parser() 
+#
+# This program has several "modes" (template, structured, chat, memory-chat,
+# tool-chat). The user picks one by typing its name after the program name:
+#
+#     python -m src.main chat
+#     python -m src.main template --topic "volcanoes"
+#
+# build_parser() tells argparse which modes exist and what each one needs.
+# It does not run anything. It only describes the command line.
+## Step by step:
+#   1. Create the main parser (ArgumentParser). This is the "front door" that
+#      reads everything the user typed.
+#   2. Add "subparsers". Think of each subparser as its own mini command-line
+#      with its own rules. The mode name the user typed is saved in
+#      args.command, and required=True means they must pick one.
+#   3. For each mode, call subparsers.add_parser("name", ...) to register it.
+#      The help text is what shows up when the user runs --help.
+#   4. If a mode needs extra input, add it with add_argument(). Here,
+#      `template` needs --topic and `structured` needs --input. required=True
+#      makes argparse show an error if the user leaves it out.
+#   5. Call set_defaults(func=...) to link the mode to its handler function
+#      (the _run_* functions above). When the user picks that mode, the
+#      handler is stored in args.func.
+#   6. Return the finished parser so main() can use it to read the real
+#      command line.
+#
+# Because of step 5, main() only has to call args.func(args). Adding a new
+# mode later means adding one subparser and one handler, with no changes to
+# main().
 def build_parser() -> argparse.ArgumentParser:
     """Create the top-level parser and one subparser per mode."""
+    # Top-level parser: `prog` is the name shown in usage/help text.
     parser = argparse.ArgumentParser(
         prog="python -m src.main",
         description="Modular command-line AI assistant built with LangChain.",
     )
+    # Each mode (template, chat, ...) is a subcommand; `dest` stores which one
+    # was chosen in args.command, and one is required.
     subparsers = parser.add_subparsers(
         dest="command",
         required=True,
@@ -59,6 +113,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Mode to run",
     )
 
+    # Mode: template — requires --topic. set_defaults(func=...) attaches the
+    # handler so main() can call args.func(args) without an if/elif chain.
     template = subparsers.add_parser(
         "template",
         help="Run the templated prompt chain on a topic.",
@@ -70,6 +126,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     template.set_defaults(func=_run_template)
 
+    # Mode: structured — requires --input text to process.
     structured = subparsers.add_parser(
         "structured",
         help="Generate and validate structured output.",
@@ -81,6 +138,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     structured.set_defaults(func=_run_structured)
 
+    # Modes below take no extra arguments, only a handler.
     chat = subparsers.add_parser(
         "chat",
         help="Start a multi-turn chat (no memory).",
@@ -101,22 +159,58 @@ def build_parser() -> argparse.ArgumentParser:
 
     return parser
 
+# How main() works (student explanation):
+#
+# main() is the entry point. It ties everything together: it builds the
+# parser, reads what the user typed, runs the chosen mode, and reports
+# whether it worked.
+#
+# Step by step:
+#   1. build_parser() creates the parser that knows about all the modes.
+#   2. parse_args(argv) reads the command line and returns `args`, an object
+#      holding the mode and any options. If the user typed something invalid
+#      (a missing --topic, an unknown mode), argparse prints an error and
+#      exits on its own before the next step.
+#      argv=None means "read the real command line". Passing a list, such as
+#      main(["chat"]), lets tests run main() without typing anything.
+#   3. args.func(args) calls the handler that set_defaults() attached to the
+#      chosen mode, such as _run_chat. It runs inside a try block so any
+#      problems can be handled in one place.
+#   4. The except blocks catch two kinds of problems:
+#        - KeyboardInterrupt: the user pressed Ctrl+C. We print a friendly
+#          goodbye instead of a long error message.
+#        - Exception: anything else that goes wrong. We print a short
+#          "Error: ..." message to stderr (the error stream) instead of
+#          dumping a traceback on the user.
+#   5. The return value is an exit code, a number the operating system
+#      receives when the program ends:
+#        0   = success
+#        1   = a general error
+#        130 = stopped with Ctrl+C (the standard code for that)
+#      The bottom of the file passes it to sys.exit(), so scripts and
+#      terminals can tell whether the program succeeded.
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Parse arguments, run the selected mode, and return an exit code."""
     parser = build_parser()
+    # argv=None makes argparse read from sys.argv; tests can pass a list instead.
     args = parser.parse_args(argv)
 
     try:
+        # Call the handler registered for the chosen mode.
         args.func(args)
     except KeyboardInterrupt:
+        # Ctrl+C: exit quietly with 130, the conventional code for SIGINT.
         print("\nInterrupted. Goodbye!")
         return 130
     except Exception as exc:  # Show a clean message instead of a traceback.
         print(f"Error: {exc}", file=sys.stderr)
         return 1
+    # 0 means success.
     return 0
 
 
+# Run main() only when executed as a script, and pass its return value to the
+# OS as the process exit code.
 if __name__ == "__main__":
     sys.exit(main())
