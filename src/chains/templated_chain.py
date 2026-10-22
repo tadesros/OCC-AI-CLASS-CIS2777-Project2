@@ -1,8 +1,9 @@
 """Module 1: Templated chain.
 
-This module will build a LangChain chain from a PromptTemplate and a basic
-output parser (StrOutputParser). For now it only prints a placeholder message
-so the command-line dispatcher in main.py can be tested.
+PromptTemplate (one of the simplist)
+Injects a topic into a prompt
+
+Prompt -> LLM -> Parser -> Output
 
 Called by main.py when the user runs:
     python -m src.main template --topic "your topic here"
