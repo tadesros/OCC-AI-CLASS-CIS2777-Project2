@@ -3,7 +3,6 @@ import argparse
 # sys is another built-in Python module. It gives your program access to things about the Python interpreter and the environment it’s running in.
 import sys
 
-
 # Using Sequence is more flexible than specifying list[str], because the function only requires an ordered, indexable collection—not specifically a list.
 from collections.abc import Sequence
 
@@ -41,28 +40,101 @@ def _run_structured(args: argparse.Namespace) -> None:
     run_structured_chain(args.input)
 
 
-def _run_chat(args: argparse.Namespace) -> None:
+def _run_chat(args: argparse.Namespace) -> str | None:
     # Lazy import: only load the basic chat module when needed.
     from src.chat.basic_chat import run_basic_chat
 
     # Start a multi-turn chat loop that does not remember earlier turns.
-    run_basic_chat()
+    # Return what the loop returned ("menu" or "exit") so the main menu knows
+    # whether to show itself again or quit.
+    return run_basic_chat()
 
 
-def _run_memory_chat(args: argparse.Namespace) -> None:
+def _run_memory_chat(args: argparse.Namespace) -> str | None:
     # Lazy import: only load the memory chat module when needed.
     from src.chat.memory_chat import run_memory_chat
 
     # Start a multi-turn chat loop that keeps the conversation history.
-    run_memory_chat()
+    return run_memory_chat()
 
 
-def _run_tool_chat(args: argparse.Namespace) -> None:
+def _run_tool_chat(args: argparse.Namespace) -> str | None:
     # Lazy import: only load the tool-calling module when needed.
     from src.tools.tool_chat import run_tool_chat
 
     # Start a chat where the model decides which tool to call.
-    run_tool_chat()
+    return run_tool_chat()
+
+
+# --- Main menu ------------------------------------------------------------
+# The menu runs when the user starts the program with no mode:
+#
+#     python -m src.main
+#     python -m src.main menu
+#
+# It shows a numbered list, runs the chosen mode, and then shows the list
+# again. It reuses the same _run_* handlers as the command line, so each
+# feature is still written in only one place.
+#
+# How the user moves around:
+#   - In the menu, type a number to pick a mode, or 6 / "exit" to quit.
+#   - template and structured run once, then return to the menu on their own.
+#   - Inside a chat, type "menu" to come back here or "exit" to quit.
+#     The chat loop returns "menu" or "exit" so the menu knows what to do.
+
+MENU_TEXT = """
+==========================================
+   LangChain AI Assistant - Main Menu
+==========================================
+  1. Templated chain
+  2. Structured output
+  3. Basic chat (no memory)
+  4. Chat with memory
+  5. Tool chat
+  6. Exit
+==========================================
+Inside a chat, type 'menu' to come back here or 'exit' to quit."""
+
+
+def _run_menu(args: argparse.Namespace) -> None:
+    """Show the main menu in a loop until the user chooses to exit."""
+    # Imported here (lazily) like the feature modules above.
+    from src.config import EXIT_COMMANDS
+
+    # Map each chat option number to its handler. Each one returns
+    # "menu" or "exit" when its chat loop ends.
+    chat_modes = {
+        "3": _run_chat,
+        "4": _run_memory_chat,
+        "5": _run_tool_chat,
+    }
+
+    while True:
+        print(MENU_TEXT)
+        # .strip() removes extra spaces; .lower() makes "EXIT" match "exit".
+        choice = input("Choose an option: ").strip().lower()
+
+        if choice in ("0", "6") or choice in EXIT_COMMANDS:
+            print("Goodbye!")
+            return
+
+        if choice == "1":
+            # The command line would supply --topic, so ask for it here and
+            # wrap it in a Namespace so the same handler can be reused.
+            topic = input("Enter a topic: ").strip()
+            _run_template(argparse.Namespace(topic=topic))
+        elif choice == "2":
+            text = input("Enter text to process: ").strip()
+            _run_structured(argparse.Namespace(input=text))
+        elif choice in chat_modes:
+            # Run the chat; when it ends, check how the user left it.
+            result = chat_modes[choice](args)
+            if result == "exit":
+                print("Goodbye!")
+                return
+            # Otherwise ("menu"), the loop repeats and the menu shows again.
+        else:
+            print("Invalid choice. Please enter a number from 1 to 6.")
 
 
 # --- Argument parser ----------------------------------------------------
@@ -82,7 +154,8 @@ def _run_tool_chat(args: argparse.Namespace) -> None:
 #      reads everything the user typed.
 #   2. Add "subparsers". Think of each subparser as its own mini command-line
 #      with its own rules. The mode name the user typed is saved in
-#      args.command, and required=True means they must pick one.
+#      args.command. required=False means the user may leave the mode out;
+#      in that case the main menu runs instead (see parser.set_defaults).
 #   3. For each mode, call subparsers.add_parser("name", ...) to register it.
 #      The help text is what shows up when the user runs --help.
 #   4. If a mode needs extra input, add it with add_argument(). Here,
@@ -93,10 +166,6 @@ def _run_tool_chat(args: argparse.Namespace) -> None:
 #      handler is stored in args.func.
 #   6. Return the finished parser so main() can use it to read the real
 #      command line.
-#
-# Because of step 5, main() only has to call args.func(args). Adding a new
-# mode later means adding one subparser and one handler, with no changes to
-# main().
 def build_parser() -> argparse.ArgumentParser:
     """Create the top-level parser and one subparser per mode."""
     # Top-level parser: `prog` is the name shown in usage/help text.
@@ -104,11 +173,15 @@ def build_parser() -> argparse.ArgumentParser:
         prog="python -m src.main",
         description="Modular command-line AI assistant built with LangChain.",
     )
+    # If no mode is typed, args.func defaults to the main menu. A mode's own
+    # set_defaults(func=...) below overrides this when a mode is chosen.
+    parser.set_defaults(func=_run_menu)
+
     # Each mode (template, chat, ...) is a subcommand; `dest` stores which one
-    # was chosen in args.command, and one is required.
+    # was chosen in args.command. It is optional so the menu can run instead.
     subparsers = parser.add_subparsers(
         dest="command",
-        required=True,
+        required=False,
         metavar="MODE",
         help="Mode to run",
     )
@@ -157,6 +230,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     tool_chat.set_defaults(func=_run_tool_chat)
 
+    # Mode: menu — the same interactive menu you get with no mode at all.
+    menu = subparsers.add_parser(
+        "menu",
+        help="Show the interactive main menu (also the default).",
+    )
+    menu.set_defaults(func=_run_menu)
+
     return parser
 
 # How main() works (student explanation):
@@ -203,6 +283,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         # Ctrl+C: exit quietly with 130, the conventional code for SIGINT.
         print("\nInterrupted. Goodbye!")
         return 130
+    except EOFError:
+        # Ctrl+Z then Enter (Windows) or Ctrl+D (Mac/Linux) ends input().
+        # Treat it as a normal exit instead of an error.
+        print("\nGoodbye!")
+        return 0
     except Exception as exc:  # Show a clean message instead of a traceback.
         print(f"Error: {exc}", file=sys.stderr)
         return 1

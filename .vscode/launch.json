@@ -1,0 +1,67 @@
+{
+  // Run configurations for VS Code's "Run and Debug" panel (Ctrl+Shift+D).
+  // Pick one from the dropdown at the top of that panel, then press F5.
+  // "module": "src.main" is the same as typing: python -m src.main
+  // "console": "integratedTerminal" is needed so input() can read your typing.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Main menu",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.main",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Template (asks for topic)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.main",
+      "args": ["template", "--topic", "${input:topic}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Structured (asks for input)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.main",
+      "args": ["structured", "--input", "${input:text}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Chat",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.main",
+      "args": ["chat"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Memory chat",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.main",
+      "args": ["memory-chat"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Tool chat",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.main",
+      "args": ["tool-chat"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ],
+  // Pop-up boxes VS Code shows before launching, for the modes that need text.
+  "inputs": [
+    { "id": "topic", "type": "promptString", "description": "Topic for the template chain", "default": "volcanoes" },
+    { "id": "text", "type": "promptString", "description": "Text for the structured chain" }
+  ]
+}
