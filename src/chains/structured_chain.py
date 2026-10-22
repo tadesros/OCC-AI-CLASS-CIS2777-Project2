@@ -1,20 +1,116 @@
 """Module 2: Structured output chain.
+Implement a chain that produces structured output (e.g., JSON) and validates it. The chain should
 
-This module will ask the model for output in a fixed format (for example JSON
-or labeled fields) and then validate that the output matches that format.
-For now it only prints a placeholder message.
-
-Called by main.py when the user runs:
-    python -m src.main structured --input "your input here"
+Need: Basic Validation Logic to verify the output follows expected structure.
 """
+import json
+
+from langchain_core.prompts import PromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from langchain_ollama import ChatOllama
+
+# What a valid reply must look like. Change these if the prompt's format changes.
+REQUIRED_KEYS = {"topic", "summary", "key_points", "difficulty"}
+DIFFICULTIES = ("beginner", "intermediate", "advanced")
+
+
+def validate_output(raw: str) -> dict:
+    """Parse the model's reply as JSON and check it has the expected structure.
+    Returns the parsed dictionary, or show a descriptive error. 
+    """
+    # Some models wrap JSON in ```json strip them.
+    cleaned = raw.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.strip("`")            # remove the backtick fences
+        if cleaned.lower().startswith("json"):  # remove the "json" language tag
+            cleaned = cleaned[4:]
+        cleaned = cleaned.strip()
+
+    # Check 1: the text must parse as JSON at all.
+    try:
+        data = json.loads(cleaned)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Output is not valid JSON: {e}")
+
+    # Check 2: the top level must be an object ({...}), not a list or a string.
+    if not isinstance(data, dict):
+        raise ValueError("Output must be a JSON object.")
+
+    # Check 3: every required key is present (set difference = what is absent).
+    missing = REQUIRED_KEYS - data.keys()
+    if missing:
+        raise ValueError(f"Missing keys: {sorted(missing)}")
+
+    # Check 4: the text fields must actually be strings.
+    if not isinstance(data["topic"], str) or not isinstance(data["summary"], str):
+        raise ValueError("'topic' and 'summary' must be strings.")
+
+    # Check 5: key_points must be a list with exactly 3 entries.
+    key_points = data["key_points"]
+    if not isinstance(key_points, list) or len(key_points) != 3:
+        raise ValueError("'key_points' must be a list of exactly 3 items.")
+
+    # Check 6: difficulty must be one of the allowed values.
+    if data["difficulty"] not in DIFFICULTIES:
+        raise ValueError(f"'difficulty' must be one of {DIFFICULTIES}.")
+
+    return data
 
 
 # main.py passes the --input text to this function as a plain string.
 def run_structured_chain(text: str) -> None:
-    """Run the structured output chain on the input text (placeholder for now)."""
-    # TODO: build a prompt that asks for a clearly defined format,
-    #       run the chain, then check the result (parse the JSON, count the
-    #       items, confirm the required fields are present).
-    # Tip: put the validation in its own function so tests/ can test it
-    #      without calling the model.
-    print(f"Module 2: Structured Output Chain (input = {text!r})")
+
+    # 1. Create a dynamic prompt with passed variable.
+    # The prompt spells out the exact JSON shape we want. Literal braces are
+    # doubled ({{ }}) so LangChain doesn't mistake them for placeholders;
+    # {text} is the only real variable.
+    prompt = PromptTemplate.from_template(
+        """
+        You are a study-guide generator. Based on the topic below, return ONLY valid JSON.
+        Do not add explanations, markdown, or code fences.
+
+        Use exactly this format:
+        {{
+        "topic": "<the topic>",
+        "summary": "<one sentence, under 25 words>",
+        "key_points": ["<point 1>", "<point 2>", "<point 3>"],
+        "difficulty": "<beginner | intermediate | advanced>"
+        }}
+
+        Rules:
+        - key_points must contain exactly 3 items.
+        - difficulty must be one of the three listed values.
+
+        Topic: {text}
+        """
+    )
+
+    # 2. Model and parser
+    # format="json" makes Ollama emit syntactically valid JSON (llama3.2 was
+    # dropping the closing brace without it). Field checks still happen below.
+    llm = ChatOllama(model="llama3.2", format="json")  # change to a model from `ollama list`
+
+    # 3. Parse the output as plain text (validated below).
+    # The parser only turns the model message into a string; it does not check
+    # the JSON. That is validate_output()'s job.
+    output_parser = StrOutputParser()
+
+    # 4. Chain: Prompt -> LLM -> Parser
+    chain = prompt | llm | output_parser
+
+    # 5. Run the chain with an input. The dict key must match the
+    # {text} placeholder in the template.
+    result = chain.invoke({"text": text})
+
+    # 6. Validate the output structure before showing it.
+    # On failure, show the reason and the raw reply so it is easy to debug.
+    try:
+        data = validate_output(result)
+    except ValueError as e:
+        print(f"Validation failed: {e}")
+        print("Raw output was:")
+        print(result)
+        return
+
+    print("Validation passed.")
+    print(json.dumps(data, indent=2))

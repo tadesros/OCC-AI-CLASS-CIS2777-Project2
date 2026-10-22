@@ -86,7 +86,7 @@ MENU_TEXT = """
 ==========================================
    LangChain AI Assistant - Main Menu
 ==========================================
-  1. Templated chain
+  1. Templated Chain
   2. Structured output
   3. Basic chat (no memory)
   4. Chat with memory
@@ -124,7 +124,12 @@ def _run_menu(args: argparse.Namespace) -> None:
             topic = input("Enter a topic: ").strip()
             _run_template(argparse.Namespace(topic=topic))
         elif choice == "2":
-            text = input("Enter text to process: ").strip()
+            text = input("Enter a topic to build a study guide for: ").strip()
+            # An empty topic gives the model nothing to work with, so go back
+            # to the menu instead of running the chain.
+            if not text:
+                print("Please enter a topic.")
+                continue
             _run_structured(argparse.Namespace(input=text))
         elif choice in chat_modes:
             # Run the chat; when it ends, check how the user left it.
