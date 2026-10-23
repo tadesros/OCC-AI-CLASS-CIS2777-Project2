@@ -17,9 +17,16 @@ from langchain_ollama import ChatOllama
 # (the assignment says only main.py should parse the command line).
 def run_templated_chain(topic: str) -> None:
 
-    # 1. Create a dynamic prompt with passed variable
+    # 1. Create a dynamic prompt with passed variable.
+    # The prompt gives the model a persona (an analogy-loving teacher) and a
+    # fixed three-line format, so every reply is short and easy to check.
     prompt = PromptTemplate.from_template(
-        "Write a short, friendly explanation of {topic} for a beginner."
+        "You are a patient teacher who explains ideas using everyday analogies. "
+        "Explain {topic} to a curious beginner. Use exactly these three labels, "
+        "and keep each line under 25 words:\n"
+        "Analogy: <one comparison to something from daily life>\n"
+        "Explanation: <two short sentences that follow the analogy>\n"
+        "Remember it: <one short sentence they can repeat later>"
     )
 
     # 2. Model and parser

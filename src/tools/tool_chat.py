@@ -1,30 +1,83 @@
 """Module 5: Tool-based chat.
 
-This module will define at least two tools as regular Python functions. The
-model reads the user's message and decides which tool to use; this code then
-parses that choice and calls the matching function.
-For now the "reply" just echoes the message.
-
-Called by main.py when the user runs:
-    python -m src.main tool-chat
-or picks option 5 from the main menu.
+This module defines a small set of tools and asks the model to choose between
+those tools based on the user request. The selected tool runs and its return
+value is shown to the user.
 """
 
-# Shared command words, defined once in config.py.
+import json
+
+from langchain_ollama import ChatOllama
+from langchain_core.prompts import ChatPromptTemplate
+
 from src.config import EXIT_COMMANDS, MENU_COMMANDS
+
+
+def add_numbers(left: float, right: float) -> str:
+    """Add two numbers and return the result as text."""
+    return f"{left} + {right} = {left + right}"
+
+
+def convert_temperature(celsius: float) -> str:
+    """Convert Celsius to Fahrenheit."""
+    fahrenheit = (celsius * 9 / 5) + 32
+    return f"{celsius}°C = {fahrenheit:.1f}°F"
+
+
+TOOLS = {
+    "add_numbers": add_numbers,
+    "convert_temperature": convert_temperature,
+}
+
+
+def _response_text(response: object) -> str:
+    """Convert a LangChain response into plain text for printing."""
+    if response is None:
+        return ""
+
+    content = getattr(response, "content", None)
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts = []
+        for item in content:
+            if isinstance(item, str):
+                parts.append(item)
+            else:
+                parts.append(str(item))
+        return " ".join(parts).strip()
+    return str(response).strip()
+
+
+def _call_tool(tool_name: str, args: dict) -> str:
+    """Call a named tool with the parsed argument dictionary."""
+    if tool_name not in TOOLS:
+        raise ValueError(f"Unknown tool: {tool_name}")
+
+    fn = TOOLS[tool_name]
+    return str(fn(**args))
 
 
 def run_tool_chat() -> str:
     """Run the tool chat loop and return "menu" or "exit"."""
+    llm = ChatOllama(model="llama3.2")
+    router_prompt = ChatPromptTemplate.from_messages(
+        [
+            (
+                "system",
+                "Return ONLY valid JSON with two keys: 'tool' and 'args'. "
+                "Available tools: add_numbers(left, right), convert_temperature(celsius). ",
+            ),
+            ("human", "{input}"),
+        ]
+    )
+    if hasattr(llm, "__or__"):
+        router = router_prompt | llm
+    else:
+        router = None
+
     print("\n--- Module 5: Tool Chat ---")
     print("Type 'menu' to return to the main menu or 'exit' to quit.\n")
-
-    # TODO: 1. Write two (or more) clearly different tool functions,
-    #          e.g. a calculator and a unit converter.
-    #       2. Keep a dictionary mapping tool names to those functions.
-    #       3. Ask the model which tool to use, parse its answer, look up the
-    #          function in the dictionary, and call it.
-    # Tip: the tool functions and the parsing are easy targets for tests/.
 
     while True:
         user_text = input("You: ").strip()
@@ -37,5 +90,21 @@ def run_tool_chat() -> str:
         if command in MENU_COMMANDS:
             return "menu"
 
-        # TODO: replace this echo with: ask the model -> pick tool -> run it.
-        print(f"Assistant: (placeholder) You said: {user_text}")
+        try:
+            if router is not None:
+                response = router.invoke({"input": user_text})
+            else:
+                response = llm.invoke(
+                    f"Return valid JSON with keys 'tool' and 'args'. User input: {user_text}"
+                )
+            raw = _response_text(response)
+            payload = json.loads(raw)
+            tool_name = payload.get("tool")
+            tool_args = payload.get("args", {})
+            if not isinstance(tool_args, dict):
+                tool_args = {}
+            assistant_reply = _call_tool(tool_name, tool_args)
+        except Exception as exc:  # Graceful fallback if the model reply is not valid JSON.
+            assistant_reply = f"(tool router unavailable: {exc}) You said: {user_text}"
+
+        print(f"Assistant: {assistant_reply}")

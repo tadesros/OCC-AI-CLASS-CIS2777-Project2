@@ -21,10 +21,10 @@ def validate_output(raw: str) -> dict:
     # Some models wrap JSON in ```json strip them.
     cleaned = raw.strip()
     if cleaned.startswith("```"):
-        cleaned = cleaned.strip("`")            # remove the backtick fences
-        if cleaned.lower().startswith("json"):  # remove the "json" language tag
-            cleaned = cleaned[4:]
-        cleaned = cleaned.strip()
+        cleaned = cleaned[3:].strip()  # remove the opening fence
+        if cleaned.lower().startswith("json"):
+            cleaned = cleaned[4:].strip()  # remove the "json" language tag
+        cleaned = cleaned.rstrip("`").strip()  # remove the closing fence
 
     # Check 1: the text must parse as JSON at all.
     try:
