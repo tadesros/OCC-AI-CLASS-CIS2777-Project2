@@ -17,8 +17,10 @@ All dependencies are pinned in `requirements.txt`. The main ones are:
 | `langchain`, `langchain-core` | Prompt templates, chains, and message types |
 | `langchain-ollama` | `ChatOllama` connection to the local model |
 | `ollama` | Ollama client library |
-| `pydantic` | Validation of structured output |
-| `python-dotenv` | Loading environment settings |
+| `python-dotenv` | Loads optional settings from a `.env` file |
+| `pytest` | Runs the automated tests |
+
+Structured output is checked by a hand-written `validate_output()` function in `src/chains/structured_chain.py`.
 
 ## Installation
 
@@ -74,9 +76,25 @@ Run `python -m src.main --help` to list every mode.
 
 Type a number to choose a mode. Inside a chat, type `menu` (or `back`) to return to the menu, or `exit` (or `quit`) to leave the program.
 
+### Memory chat
+
+The memory chat acts as a trip planner. Tell it your name, destination, budget, and interests, and it uses those details in later answers. It uses LangChain's `RunnableWithMessageHistory` with an `InMemoryChatMessageHistory`, so the whole conversation is sent to the model on every turn.
+
+Type `history` to print every message stored in memory.
+
+Example conversation:
+
+```
+You: Hi, I'm Tom. I want to go to Chicago in December, budget about $800, and I love food and museums.
+You: What should I do on my first day?
+You: What's my name, and how much did I say I can spend?
+```
+
+The memory chat answers the last question correctly. The basic chat (`python -m src.main chat`) cannot, because it does not keep any history.
+
 ### Tool chat
 
-The model reads your request, picks one of these tools, and the program runs it:
+The model reads your request and replies with JSON naming a tool and its arguments. The program parses that JSON, prints which tool was selected, and runs the matching Python function:
 
 | Tool | Example request |
 |---|---|
@@ -84,16 +102,46 @@ The model reads your request, picks one of these tools, and the program runs it:
 | `convert_temperature` | `34 degrees F in C`, `100 celsius to F` |
 | `calculate_tip` | `20% tip on $45` |
 
+Example:
+
+```
+You: 20% tip on $45
+[Tool selected: calculate_tip | args: {"bill": 45, "percent": 20}]
+Assistant: Tip on $45.00 at 20% = $9.00 (total $54.00)
+```
+
+## Configuration
+
+All settings live in `src/config.py` and are imported where needed instead of being hard-coded:
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `MODEL_NAME` | `llama3.2` | Ollama model to use |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Address of the Ollama server |
+| `PRECISE_TEMPERATURE` | `0.0` | Used for structured output, tools, and memory chat |
+| `CHAT_TEMPERATURE` | `0.7` | Used for the templated chain and basic chat |
+| `EXIT_COMMANDS` | `exit`, `quit` | Words that quit the program |
+| `MENU_COMMANDS` | `menu`, `back` | Words that return to the main menu |
+
+You can override the model settings without editing code by setting environment variables or adding a `.env` file in the project root:
+
+```
+OLLAMA_MODEL=llama3.1
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_TEMPERATURE=0.5
+```
+
 ## Project structure
 
 ```
 src/
   main.py            Command-line entry point and main menu
-  config.py          Shared settings (exit and menu commands)
+  config.py          Shared settings: model, Ollama URL, temperatures, command words
   chains/            Templated and structured-output chains
   chat/              Basic chat and memory chat
   tools/             Tool chat and its tools
 tests/               Automated tests for non-LLM logic (pytest)
+screenshots/         Screenshots of each mode running
 requirements.txt     Pinned Python dependencies
 ```
 
@@ -125,3 +173,17 @@ python -m pytest tests/test_parser.py -v
 
 To run one test by name, add `::` and the function name, for example `python -m pytest tests/test_tools.py::test_calculate_tip -v`.
 
+## Screenshots
+
+Screenshots of each mode are in the `screenshots/` folder. Each one shows the command that was typed and the program's output.
+
+| File | What it shows |
+|---|---|
+| `01_help.png` | `python -m src.main --help` listing every mode |
+| `02_template.png` | Templated chain explaining a topic |
+| `03_structured.png` | Structured output passing validation |
+| `04_basic_chat.png` | Multi-turn basic chat and exiting |
+| `05_memory_chat.png` | Memory chat recalling earlier details, plus the `history` command |
+| `06_basic_chat_no_memory.png` | Basic chat failing to recall the same details |
+| `07_tool_chat.png` | Tool chat selecting two different tools |
+| `08_tests.png` | All tests passing with `pytest` |
