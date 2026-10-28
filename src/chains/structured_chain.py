@@ -51,10 +51,16 @@ def validate_output(raw: str) -> dict:
     key_points = data["key_points"]
     if not isinstance(key_points, list) or len(key_points) != 3:
         raise ValueError("'key_points' must be a list of exactly 3 items.")
+    # Each key point must be non-empty text, not a number or a nested object.
+    if not all(isinstance(point, str) and point.strip() for point in key_points):
+        raise ValueError("Each item in 'key_points' must be a non-empty string.")
 
-    # Check 6: difficulty must be one of the allowed values.
-    if data["difficulty"] not in DIFFICULTIES:
+    # Check 6: difficulty must be one of the allowed values. Compare in
+    # lowercase so "Beginner" is accepted, then store the lowercase form.
+    difficulty = data["difficulty"]
+    if not isinstance(difficulty, str) or difficulty.strip().lower() not in DIFFICULTIES:
         raise ValueError(f"'difficulty' must be one of {DIFFICULTIES}.")
+    data["difficulty"] = difficulty.strip().lower()
 
     return data
 

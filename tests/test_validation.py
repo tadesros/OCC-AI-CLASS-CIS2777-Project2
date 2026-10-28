@@ -55,3 +55,20 @@ def test_invalid_difficulty_raises():
     data = {**VALID, "difficulty": "expert"}
     with pytest.raises(ValueError, match="difficulty"):
         validate_output(json.dumps(data))
+
+
+def test_capitalized_difficulty_is_accepted_and_lowercased():
+    data = {**VALID, "difficulty": "Beginner"}
+    assert validate_output(json.dumps(data))["difficulty"] == "beginner"
+
+
+def test_non_string_key_point_raises():
+    data = {**VALID, "key_points": ["magma", 42, "eruptions"]}
+    with pytest.raises(ValueError, match="non-empty string"):
+        validate_output(json.dumps(data))
+
+
+def test_empty_key_point_raises():
+    data = {**VALID, "key_points": ["magma", "  ", "eruptions"]}
+    with pytest.raises(ValueError, match="non-empty string"):
+        validate_output(json.dumps(data))
