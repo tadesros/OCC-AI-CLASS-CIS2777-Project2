@@ -17,8 +17,13 @@ from langchain_core.runnables.history import RunnableWithMessageHistory
 from src.config import EXIT_COMMANDS, MENU_COMMANDS, MODEL_NAME, OLLAMA_BASE_URL, PRECISE_TEMPERATURE
 from src.utils import response_text
 
-# Hide the deprecation warning for RunnableWithMessageHistory. It still works for this assignment.
-warnings.filterwarnings("ignore", message=".*RunnableWithMessageHistory is deprecated.*")
+# The assignment requires RunnableWithMessageHistory and InMemoryChatMessageHistory.
+# LangChain marks both as deprecated (they still work), so hide those two warnings
+# to keep the chat output clean.
+warnings.filterwarnings(
+    "ignore",
+    message=r".*(RunnableWithMessageHistory|InMemoryChatMessageHistory).*deprecated",
+)
 
 def run_memory_chat() -> str:
     """Run the memory chat loop and return "menu" or "exit"."""
