@@ -11,6 +11,7 @@ from langchain_ollama import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate
 
 from src.config import EXIT_COMMANDS, MENU_COMMANDS, MODEL_NAME, OLLAMA_BASE_URL, PRECISE_TEMPERATURE
+from src.utils import response_text
 
 # This function adds two numbers and returns the result as a formatted string. It takes two parameters, left and right, which are both floats. The function computes the sum of these two numbers and returns a string that shows the original numbers and their sum in a readable format.
 def add_numbers(left: float, right: float) -> str:
@@ -49,25 +50,6 @@ TOOLS = {
     "convert_temperature": convert_temperature,
     "calculate_tip": calculate_tip,
 }
-
-# This function takes a tool name and a dictionary of arguments, looks up the corresponding function in the TOOLS dictionary, and calls it with the provided arguments. If the tool name is not found, it raises a ValueError. The function returns the result of the tool call as a string.
-def _response_text(response: object) -> str:
-    """Convert a LangChain response into plain text for printing."""
-    if response is None:
-        return ""
-
-    content = getattr(response, "content", None)
-    if isinstance(content, str):
-        return content.strip()
-    if isinstance(content, list):
-        parts = []
-        for item in content:
-            if isinstance(item, str):
-                parts.append(item)
-            else:
-                parts.append(str(item))
-        return " ".join(parts).strip()
-    return str(response).strip()
 
 # This function takes a tool name and a dictionary of arguments, looks up the corresponding function in the TOOLS dictionary, and calls it with the provided arguments. If the tool name is not found, it raises a ValueError. The function returns the result of the tool call as a string.
 def _call_tool(tool_name: str, args: dict) -> str:
@@ -128,7 +110,7 @@ def run_tool_chat() -> str:
             continue
 
         try:
-            raw = _response_text(response)
+            raw = response_text(response)
             payload = json.loads(raw)
             if not isinstance(payload, dict):
                 raise ValueError("reply was not a JSON object")

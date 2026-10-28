@@ -15,33 +15,10 @@ from langchain_core.runnables.history import RunnableWithMessageHistory
 
 # Shared command words, defined once in config.py.
 from src.config import EXIT_COMMANDS, MENU_COMMANDS, MODEL_NAME, OLLAMA_BASE_URL, PRECISE_TEMPERATURE
+from src.utils import response_text
 
 # Hide the deprecation warning for RunnableWithMessageHistory. It still works for this assignment.
 warnings.filterwarnings("ignore", message=".*RunnableWithMessageHistory is deprecated.*")
-
-# This helper function converts a LangChain model response into a plain string so it can be printed cleanly. The function is careful because chat-model responses are not always simple strings—they may be None, a single string, a list of content parts, or a richer object with a .content attribute.
-def _response_text(response: object) -> str:
-    """Convert a LangChain response into plain text for printing."""
-    # No response at all: return an empty string so the caller can show a fallback.
-    if response is None:
-        return ""
-
-    # Chat model replies keep their text in a .content attribute.
-    content = getattr(response, "content", None)
-    if isinstance(content, str):
-        return content.strip()
-    # Content can also be a list of pieces; turn each piece into text and join them.
-    if isinstance(content, list):
-        parts = []
-        for item in content:
-            if isinstance(item, str):
-                parts.append(item)
-            else:
-                parts.append(str(item))
-        return " ".join(parts).strip()
-    # Last resort: no usable .content, so print the whole object as text.
-    return str(response).strip()
-
 
 def run_memory_chat() -> str:
     """Run the memory chat loop and return "menu" or "exit"."""
@@ -120,7 +97,7 @@ def run_memory_chat() -> str:
                 {"input": user_text},
                 config={"configurable": {"session_id": session_id}},
             )
-            assistant_reply = _response_text(response)
+            assistant_reply = response_text(response)
             # Show a placeholder if the model returned nothing.
             if not assistant_reply:
                 assistant_reply = f"(no response) You said: {user_text}"

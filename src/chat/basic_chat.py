@@ -7,25 +7,8 @@ replies, and this repeats until the user types a command to leave.
 from langchain_ollama import ChatOllama
 
 from src.config import EXIT_COMMANDS, MENU_COMMANDS, MODEL_NAME, OLLAMA_BASE_URL, CHAT_TEMPERATURE
+from src.utils import response_text
 
-
-def _response_text(response: object) -> str:
-    """Convert a LangChain response into plain text for printing."""
-    if response is None:
-        return ""
-
-    content = getattr(response, "content", None)
-    if isinstance(content, str):
-        return content.strip()
-    if isinstance(content, list):
-        parts = []
-        for item in content:
-            if isinstance(item, str):
-                parts.append(item)
-            else:
-                parts.append(str(item))
-        return " ".join(parts).strip()
-    return str(response).strip()
 
 #This function creates a simple interactive chat loop with an Ollama-backed language model. It starts by creating an LLM client with ChatOllama, using the model name, server address, and temperature from src/config.py. By default that is a local Ollama model named llama3.2, but it can be changed in one place (config.py or the OLLAMA_MODEL environment variable) to any model available from ollama list, so the program is flexible across different locally installed LLMs.
 def run_basic_chat() -> str:
@@ -50,7 +33,7 @@ def run_basic_chat() -> str:
 
         try:
             response = llm.invoke(user_text)
-            assistant_reply = _response_text(response)
+            assistant_reply = response_text(response)
             if not assistant_reply:
                 assistant_reply = f"(no response) You said: {user_text}"
         except Exception as exc:  # Keep the app usable even if Ollama is down.
