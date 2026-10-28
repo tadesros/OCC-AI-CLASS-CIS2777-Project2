@@ -137,6 +137,7 @@ OLLAMA_TEMPERATURE=0.5
 src/
   main.py            Command-line entry point and main menu
   config.py          Shared settings: model, Ollama URL, temperatures, command words
+  utils.py           Shared helper that turns a model reply into plain text
   chains/            Templated and structured-output chains
   chat/              Basic chat and memory chat
   tools/             Tool chat and its tools
@@ -170,6 +171,7 @@ python -m pytest tests/test_parser.py -v
 | `tests/test_tools.py` | Tool functions and the tool dispatcher |
 | `tests/test_validation.py` | Structured-output validation |
 | `tests/test_parser.py` | Command-line argument parsing |
+| `tests/test_utils.py` | Shared `response_text` helper |
 
 To run one test by name, add `::` and the function name, for example `python -m pytest tests/test_tools.py::test_calculate_tip -v`.
 
