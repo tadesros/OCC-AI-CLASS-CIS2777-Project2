@@ -6,7 +6,7 @@ replies, and this repeats until the user types a command to leave.
 
 from langchain_ollama import ChatOllama
 
-from src.config import EXIT_COMMANDS, MENU_COMMANDS
+from src.config import EXIT_COMMANDS, MENU_COMMANDS, MODEL_NAME, OLLAMA_BASE_URL, CHAT_TEMPERATURE
 
 
 def _response_text(response: object) -> str:
@@ -27,10 +27,11 @@ def _response_text(response: object) -> str:
         return " ".join(parts).strip()
     return str(response).strip()
 
-#This function creates a simple interactive chat loop with an Ollama-backed language model. It starts by creating an LLM client with ChatOllama(model="llama3.2"), which means the app will talk to a local Ollama model named llama3.2. The comment notes that this model name can be changed to any model available from ollama list, so the program is designed to be flexible across different locally installed LLMs.
+#This function creates a simple interactive chat loop with an Ollama-backed language model. It starts by creating an LLM client with ChatOllama, using the model name, server address, and temperature from src/config.py. By default that is a local Ollama model named llama3.2, but it can be changed in one place (config.py or the OLLAMA_MODEL environment variable) to any model available from ollama list, so the program is flexible across different locally installed LLMs.
 def run_basic_chat() -> str:
     """Run the chat loop and return "menu" or "exit" depending on how the user left."""
-    llm = ChatOllama(model="llama3.2")  # change to a model from `ollama list`
+    # Model name and settings come from src/config.py.
+    llm = ChatOllama(model=MODEL_NAME, base_url=OLLAMA_BASE_URL, temperature=CHAT_TEMPERATURE)
 
     print("\n--- Module 3: Basic Chat ---")
     print("Type 'menu' to return to the main menu or 'exit' to quit.\n")

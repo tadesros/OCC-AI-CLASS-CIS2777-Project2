@@ -12,6 +12,8 @@ from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_ollama import ChatOllama
 
+from src.config import MODEL_NAME, OLLAMA_BASE_URL, CHAT_TEMPERATURE
+
 # main.py imports this function by name and passes it the --topic value.
 # It takes the topic as a plain string, so this module never touches argparse
 # (the assignment says only main.py should parse the command line).
@@ -30,7 +32,8 @@ def run_templated_chain(topic: str) -> None:
     )
 
     # 2. Model and parser
-    llm = ChatOllama(model="llama3.2")  # change to a model from `ollama list`
+    # Model name and settings come from src/config.py.
+    llm = ChatOllama(model=MODEL_NAME, base_url=OLLAMA_BASE_URL, temperature=CHAT_TEMPERATURE)
 
     # 3 Parse the output as plain text
     output_parser = StrOutputParser()

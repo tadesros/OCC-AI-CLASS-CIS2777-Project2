@@ -9,6 +9,8 @@ from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_ollama import ChatOllama
 
+from src.config import MODEL_NAME, OLLAMA_BASE_URL, PRECISE_TEMPERATURE
+
 # What a valid reply must look like. Change these if the prompt's format changes.
 REQUIRED_KEYS = {"topic", "summary", "key_points", "difficulty"}
 DIFFICULTIES = ("beginner", "intermediate", "advanced")
@@ -88,7 +90,8 @@ def run_structured_chain(text: str) -> None:
     # 2. Model and parser
     # format="json" makes Ollama emit syntactically valid JSON (llama3.2 was
     # dropping the closing brace without it). Field checks still happen below.
-    llm = ChatOllama(model="llama3.2", format="json")  # change to a model from `ollama list`
+    # Model name and settings come from src/config.py; 0.0 keeps JSON output consistent.
+    llm = ChatOllama(model=MODEL_NAME, base_url=OLLAMA_BASE_URL, format="json", temperature=PRECISE_TEMPERATURE)
 
     # 3. Parse the output as plain text (validated below).
     # The parser only turns the model message into a string; it does not check

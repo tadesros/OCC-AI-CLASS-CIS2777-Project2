@@ -14,7 +14,7 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.runnables.history import RunnableWithMessageHistory
 
 # Shared command words, defined once in config.py.
-from src.config import EXIT_COMMANDS, MENU_COMMANDS
+from src.config import EXIT_COMMANDS, MENU_COMMANDS, MODEL_NAME, OLLAMA_BASE_URL, PRECISE_TEMPERATURE
 
 # Hide the deprecation warning for RunnableWithMessageHistory. It still works for this assignment.
 warnings.filterwarnings("ignore", message=".*RunnableWithMessageHistory is deprecated.*")
@@ -46,8 +46,8 @@ def _response_text(response: object) -> str:
 def run_memory_chat() -> str:
     """Run the memory chat loop and return "menu" or "exit"."""
 
-    # Load Local LLaMA model (temperature 0.0 makes replies as consistent as possible)
-    llm = ChatOllama(model="llama3.2", temperature = 0.0)
+    # Load the local model from config (temperature 0.0 makes replies as consistent as possible)
+    llm = ChatOllama(model=MODEL_NAME, base_url=OLLAMA_BASE_URL, temperature=PRECISE_TEMPERATURE)
 
     # Prompt with placeholder for the conversation history. The model will see the entire
     # history on every turn, which is how it "remembers" earlier messages.

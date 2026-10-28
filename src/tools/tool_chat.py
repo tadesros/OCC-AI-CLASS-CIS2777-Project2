@@ -10,7 +10,7 @@ import json
 from langchain_ollama import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate
 
-from src.config import EXIT_COMMANDS, MENU_COMMANDS
+from src.config import EXIT_COMMANDS, MENU_COMMANDS, MODEL_NAME, OLLAMA_BASE_URL, PRECISE_TEMPERATURE
 
 # This function adds two numbers and returns the result as a formatted string. It takes two parameters, left and right, which are both floats. The function computes the sum of these two numbers and returns a string that shows the original numbers and their sum in a readable format.
 def add_numbers(left: float, right: float) -> str:
@@ -74,7 +74,7 @@ def _call_tool(tool_name: str, args: dict) -> str:
 def run_tool_chat() -> str:
     """Run the tool chat loop and return "menu" or "exit"."""
     # format="json" makes Ollama emit valid JSON only (no prose or code fences).
-    llm = ChatOllama(model="llama3.2", format="json", temperature=0.0)
+    llm = ChatOllama(model=MODEL_NAME, base_url=OLLAMA_BASE_URL, format="json", temperature=PRECISE_TEMPERATURE)
     router_prompt = ChatPromptTemplate.from_messages(
         [
             (
