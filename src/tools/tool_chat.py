@@ -12,11 +12,12 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from src.config import EXIT_COMMANDS, MENU_COMMANDS
 
+# This function adds two numbers and returns the result as a formatted string. It takes two parameters, left and right, which are both floats. The function computes the sum of these two numbers and returns a string that shows the original numbers and their sum in a readable format.
 def add_numbers(left: float, right: float) -> str:
     """Add two numbers and return the result as text."""
     return f"{left} + {right} = {left + right}"
 
-
+# This function converts a temperature from Celsius to Fahrenheit or vice versa. It takes two parameters: value, which is the numeric temperature, and unit, which indicates whether the input is in Celsius ("C") or Fahrenheit ("F"). The function performs the appropriate conversion based on the unit and returns a formatted string showing both the original and converted temperatures.
 def convert_temperature(value: float, unit: str) -> str:
     """Convert a temperature from its given unit ("C" or "F") to the other one."""
     value = float(value)
@@ -26,7 +27,7 @@ def convert_temperature(value: float, unit: str) -> str:
     fahrenheit = (value * 9 / 5) + 32
     return f"{value}°C = {fahrenheit:.1f}°F"
 
-
+# This function calculates a tip based on a bill amount and a tip percentage, then returns a formatted string summarizing the result. It begins by converting both inputs to floats:
 def calculate_tip(bill: float, percent: float) -> str:
     """Calculate the tip and total for a bill and a tip percentage."""
     bill = float(bill)
@@ -34,14 +35,14 @@ def calculate_tip(bill: float, percent: float) -> str:
     tip = bill * percent / 100
     return f"Tip on ${bill:.2f} at {percent:g}% = ${tip:.2f} (total ${bill + tip:.2f})"
 
-
+# `TOOLS` is a dictionary that maps tool names to their corresponding functions.
 TOOLS = {
     "add_numbers": add_numbers,
     "convert_temperature": convert_temperature,
     "calculate_tip": calculate_tip,
 }
 
-
+# This function takes a tool name and a dictionary of arguments, looks up the corresponding function in the TOOLS dictionary, and calls it with the provided arguments. If the tool name is not found, it raises a ValueError. The function returns the result of the tool call as a string.
 def _response_text(response: object) -> str:
     """Convert a LangChain response into plain text for printing."""
     if response is None:
@@ -60,7 +61,7 @@ def _response_text(response: object) -> str:
         return " ".join(parts).strip()
     return str(response).strip()
 
-
+# This function takes a tool name and a dictionary of arguments, looks up the corresponding function in the TOOLS dictionary, and calls it with the provided arguments. If the tool name is not found, it raises a ValueError. The function returns the result of the tool call as a string.
 def _call_tool(tool_name: str, args: dict) -> str:
     """Call a named tool with the parsed argument dictionary."""
     if tool_name not in TOOLS:
@@ -69,7 +70,7 @@ def _call_tool(tool_name: str, args: dict) -> str:
     fn = TOOLS[tool_name]
     return str(fn(**args))
 
-
+# This function runs an interactive chat loop where the user can type messages, and the model decides which tool to call based on the input. The model's response is expected to be valid JSON containing the tool name and arguments. The function handles user commands to exit or return to the menu, and it gracefully manages errors in tool routing or model responses.
 def run_tool_chat() -> str:
     """Run the tool chat loop and return "menu" or "exit"."""
     # format="json" makes Ollama emit valid JSON only (no prose or code fences).

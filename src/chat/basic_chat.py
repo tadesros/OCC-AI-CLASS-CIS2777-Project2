@@ -27,7 +27,7 @@ def _response_text(response: object) -> str:
         return " ".join(parts).strip()
     return str(response).strip()
 
-
+#This function creates a simple interactive chat loop with an Ollama-backed language model. It starts by creating an LLM client with ChatOllama(model="llama3.2"), which means the app will talk to a local Ollama model named llama3.2. The comment notes that this model name can be changed to any model available from ollama list, so the program is designed to be flexible across different locally installed LLMs.
 def run_basic_chat() -> str:
     """Run the chat loop and return "menu" or "exit" depending on how the user left."""
     llm = ChatOllama(model="llama3.2")  # change to a model from `ollama list`

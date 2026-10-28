@@ -11,3 +11,4 @@ EXIT_COMMANDS = {"exit", "quit"}
 
 # Words that leave a chat and go back to the main menu.
 MENU_COMMANDS = {"menu", "back"}
+

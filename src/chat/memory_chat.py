@@ -19,7 +19,7 @@ from src.config import EXIT_COMMANDS, MENU_COMMANDS
 # Hide the deprecation warning for RunnableWithMessageHistory. It still works for this assignment.
 warnings.filterwarnings("ignore", message=".*RunnableWithMessageHistory is deprecated.*")
 
-
+# This helper function converts a LangChain model response into a plain string so it can be printed cleanly. The function is careful because chat-model responses are not always simple strings—they may be None, a single string, a list of content parts, or a richer object with a .content attribute.
 def _response_text(response: object) -> str:
     """Convert a LangChain response into plain text for printing."""
     # No response at all: return an empty string so the caller can show a fallback.
