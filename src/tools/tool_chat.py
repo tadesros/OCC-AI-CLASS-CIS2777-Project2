@@ -15,6 +15,8 @@ from src.config import EXIT_COMMANDS, MENU_COMMANDS, MODEL_NAME, OLLAMA_BASE_URL
 # This function adds two numbers and returns the result as a formatted string. It takes two parameters, left and right, which are both floats. The function computes the sum of these two numbers and returns a string that shows the original numbers and their sum in a readable format.
 def add_numbers(left: float, right: float) -> str:
     """Add two numbers and return the result as text."""
+    left, right = float(left), float(right)
+
     return f"{left} + {right} = {left + right}"
 
 # This function converts a temperature from Celsius to Fahrenheit or vice versa. It takes two parameters: value, which is the numeric temperature, and unit, which indicates whether the input is in Celsius ("C") or Fahrenheit ("F"). The function performs the appropriate conversion based on the unit and returns a formatted string showing both the original and converted temperatures.
@@ -125,6 +127,10 @@ def run_tool_chat() -> str:
             tool_args = payload.get("args", {})
             if not isinstance(tool_args, dict):
                 tool_args = {}
+
+            # Show which tool the model picked and the arguments it sent.
+            print(f"[Tool selected: {tool_name} | args: {json.dumps(tool_args)}]")
+
             assistant_reply = _call_tool(tool_name, tool_args)
         except Exception as exc:  # Graceful fallback if the model reply is not valid JSON.
             assistant_reply = f"(tool router unavailable: {exc}) You said: {user_text}"

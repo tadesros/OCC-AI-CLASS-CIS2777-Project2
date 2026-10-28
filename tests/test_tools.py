@@ -11,7 +11,12 @@ from src.tools.tool_chat import (
 
 
 def test_add_numbers():
-    assert add_numbers(2, 3) == "2 + 3 = 5"
+    assert add_numbers(2, 3) == "2.0 + 3.0 = 5.0"
+
+
+def test_add_numbers_accepts_numeric_strings():
+    # The model sometimes sends numbers as strings; they must be added, not joined.
+    assert add_numbers("2", "3") == "2.0 + 3.0 = 5.0"
 
 
 def test_add_numbers_floats():
@@ -44,7 +49,7 @@ def test_calculate_tip_zero_percent():
 
 
 def test_call_tool_runs_named_tool():
-    assert _call_tool("add_numbers", {"left": 4, "right": 6}) == "4 + 6 = 10"
+    assert _call_tool("add_numbers", {"left": 4, "right": 6}) == "4.0 + 6.0 = 10.0"
 
 
 def test_call_tool_unknown_name_raises():

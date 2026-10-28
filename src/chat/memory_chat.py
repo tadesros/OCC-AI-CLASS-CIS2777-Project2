@@ -53,7 +53,13 @@ def run_memory_chat() -> str:
     # history on every turn, which is how it "remembers" earlier messages.
     prompt = ChatPromptTemplate.from_messages(
         [
-            ("system", "You are a helpful assistant. Keep answers brief and remember earlier turns."),
+            (
+                "system",
+                "You are a friendly trip-planning assistant. Early in the conversation, learn the "
+                "user's name, where they want to go, their budget, and what they enjoy. "
+                "In every later answer, use those details: greet them by name and tailor "
+                "suggestions to their destination, budget, and interests. Keep answers brief.",
+            ),
             MessagesPlaceholder(variable_name="history"),
             ("human", "{input}"),
         ]
@@ -84,7 +90,8 @@ def run_memory_chat() -> str:
         memory_chain = None
 
     print("\n--- Module 4: Memory Chat ---")
-    print("Type 'menu' to return to the main menu or 'exit' to quit.\n")
+    print("I'm your trip planner. Tell me your name, destination, budget, and interests.")
+    print("Type 'history' to see what I remember, 'menu' to return, or 'exit' to quit.\n")
 
     # One fixed session ID, so every message in this chat shares the same history.
     session_id = "default-session"
@@ -102,6 +109,16 @@ def run_memory_chat() -> str:
             return "exit"
         if command in MENU_COMMANDS:
             return "menu"
+        # Show every message stored in memory so far, to prove memory is working.
+        if command == "history":
+            messages = get_history(session_id).messages
+            if not messages:
+                print("(memory is empty)\n")
+            for msg in messages:
+                speaker = "You" if msg.type == "human" else "Assistant"
+                print(f"  {speaker}: {msg.content}")
+            print()
+            continue
 
         try:
             if memory_chain is not None:
