@@ -33,7 +33,7 @@ def _run_chat(args: argparse.Namespace) -> str | None:
     # whether to show itself again or quit.
     return run_basic_chat()
 
-# 4. Call Memory Chat Loop``
+# 4. Call Memory Chat Loop
 def _run_memory_chat(args: argparse.Namespace) -> str | None:
     # Lazy import: only load the memory chat module when needed.
     from src.chat.memory_chat import run_memory_chat
@@ -91,8 +91,7 @@ def _run_menu(args: argparse.Namespace) -> None:
         "5": _run_tool_chat,
     }
 
-
-# Enter Loop for Menu
+    # Enter Loop for Menu
     while True:
         print(MENU_TEXT)
         # .strip() removes extra spaces; .lower() makes "EXIT" match "exit".
@@ -106,6 +105,11 @@ def _run_menu(args: argparse.Namespace) -> None:
             # The command line would supply --topic, so ask for it here and
             # wrap it in a Namespace so the same handler can be reused.
             topic = input("Enter a topic: ").strip()
+            # An empty topic gives the model nothing to explain, so go back
+            # to the menu instead of running the chain.
+            if not topic:
+                print("Please enter a topic.")
+                continue
             # Run the templated chain with the topic. The handler expects a Namespace
             _run_template(argparse.Namespace(topic=topic))
         elif choice == "2":

@@ -1,7 +1,8 @@
 """Module 2: Structured output chain.
-Implement a chain that produces structured output (e.g., JSON) and validates it. The chain should
 
-Need: Basic Validation Logic to verify the output follows expected structure.
+Asks the model for a study guide in a fixed JSON format, then validates the
+reply (valid JSON, required keys, exactly 3 key points, allowed difficulty)
+before printing it.
 """
 import json
 
@@ -18,9 +19,9 @@ DIFFICULTIES = ("beginner", "intermediate", "advanced")
 
 def validate_output(raw: str) -> dict:
     """Parse the model's reply as JSON and check it has the expected structure.
-    Returns the parsed dictionary, or show a descriptive error. 
+    Returns the parsed dictionary, or raises ValueError with a descriptive message.
     """
-    # Some models wrap JSON in ```json strip them.
+    # Some models wrap JSON in ```json code fences, so strip them.
     cleaned = raw.strip()
     if cleaned.startswith("```"):
         cleaned = cleaned[3:].strip()  # remove the opening fence
