@@ -12,21 +12,33 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from src.config import EXIT_COMMANDS, MENU_COMMANDS
 
-
 def add_numbers(left: float, right: float) -> str:
     """Add two numbers and return the result as text."""
     return f"{left} + {right} = {left + right}"
 
 
-def convert_temperature(celsius: float) -> str:
-    """Convert Celsius to Fahrenheit."""
-    fahrenheit = (celsius * 9 / 5) + 32
-    return f"{celsius}°C = {fahrenheit:.1f}°F"
+def convert_temperature(value: float, unit: str) -> str:
+    """Convert a temperature from its given unit ("C" or "F") to the other one."""
+    value = float(value)
+    if unit.strip().upper().startswith("F"):
+        celsius = (value - 32) * 5 / 9
+        return f"{value}°F = {celsius:.1f}°C"
+    fahrenheit = (value * 9 / 5) + 32
+    return f"{value}°C = {fahrenheit:.1f}°F"
+
+
+def calculate_tip(bill: float, percent: float) -> str:
+    """Calculate the tip and total for a bill and a tip percentage."""
+    bill = float(bill)
+    percent = float(percent)
+    tip = bill * percent / 100
+    return f"Tip on ${bill:.2f} at {percent:g}% = ${tip:.2f} (total ${bill + tip:.2f})"
 
 
 TOOLS = {
     "add_numbers": add_numbers,
     "convert_temperature": convert_temperature,
+    "calculate_tip": calculate_tip,
 }
 
 
@@ -60,13 +72,22 @@ def _call_tool(tool_name: str, args: dict) -> str:
 
 def run_tool_chat() -> str:
     """Run the tool chat loop and return "menu" or "exit"."""
-    llm = ChatOllama(model="llama3.2")
+    # format="json" makes Ollama emit valid JSON only (no prose or code fences).
+    llm = ChatOllama(model="llama3.2", format="json", temperature=0.0)
     router_prompt = ChatPromptTemplate.from_messages(
         [
             (
                 "system",
                 "Return ONLY valid JSON with two keys: 'tool' and 'args'. "
-                "Available tools: add_numbers(left, right), convert_temperature(celsius). ",
+                "Available tools: add_numbers(left, right), "
+                "convert_temperature(value, unit) where unit is the unit of the number "
+                "the user gives: 'C' for Celsius or 'F' for Fahrenheit. "
+                "calculate_tip(bill, percent) where bill is the amount in dollars and "
+                "percent is the tip percentage. "
+                "value and numbers must be plain numbers, not strings. "
+                'Examples: {{"tool": "add_numbers", "args": {{"left": 2, "right": 3}}}} '
+                'and {{"tool": "convert_temperature", "args": {{"value": 34, "unit": "F"}}}} '
+                'and {{"tool": "calculate_tip", "args": {{"bill": 45, "percent": 20}}}}',
             ),
             ("human", "{input}"),
         ]
