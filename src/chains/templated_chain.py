@@ -24,8 +24,10 @@ def run_templated_chain(topic: str) -> None:
     # fixed three-line format, so every reply is short and easy to check.
     prompt = PromptTemplate.from_template(
         "You are a patient teacher who explains ideas using everyday analogies. "
-        "Explain {topic} to a curious beginner. Use exactly these three labels, "
-        "and keep each line under 25 words:\n"
+        "Explain {topic} to a curious beginner using ONE analogy only. "
+        "Reply with exactly three lines and nothing else: no introduction, "
+        "no extra analogies, and nothing after the third line. "
+        "Keep each line under 25 words:\n"
         "Analogy: <one comparison to something from daily life>\n"
         "Explanation: <two short sentences that follow the analogy>\n"
         "Remember it: <one short sentence they can repeat later>"
