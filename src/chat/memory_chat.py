@@ -64,30 +64,24 @@ def run_memory_chat() -> str:
             ("human", "{input}"),
         ]
     )
-    # Only build the memory chain if the model supports the | (pipe) operator.
-    if hasattr(llm, "__or__"):
+    # Chain the prompt and model.
+    chain = prompt | llm
 
-        # Chain the Prompt and model   
-        chain = prompt | llm
+    # Store the conversation history in memory. Each session has its own history.
+    session_store: dict[str, InMemoryChatMessageHistory] = {}
 
-        # Store the conversation history in memory. Each session has its own history.
-        session_store: dict[str, InMemoryChatMessageHistory] = {}
-
-        # Function to get the history for a given session ID. If the session ID doesn't exist, create a new InMemoryChatMessageHistory.
-        def get_history(session_id: str) -> InMemoryChatMessageHistory:
-            if session_id not in session_store:
-                session_store[session_id] = InMemoryChatMessageHistory()
-            return session_store[session_id]
-        # Wrap the chain with RunnableWithMessageHistory to manage the conversation history. The input_messages_key and history_messages_key parameters specify the keys in the input dictionary that correspond to the user's input and the conversation history, respectively.
-        memory_chain = RunnableWithMessageHistory(
-            chain,
-            get_history,
-            input_messages_key="input",
-            history_messages_key="history",
-        )
-    else:
-        # No pipe support: fall back to calling the model directly, without memory.
-        memory_chain = None
+    # Function to get the history for a given session ID. If the session ID doesn't exist, create a new InMemoryChatMessageHistory.
+    def get_history(session_id: str) -> InMemoryChatMessageHistory:
+        if session_id not in session_store:
+            session_store[session_id] = InMemoryChatMessageHistory()
+        return session_store[session_id]
+    # Wrap the chain with RunnableWithMessageHistory to manage the conversation history. The input_messages_key and history_messages_key parameters specify the keys in the input dictionary that correspond to the user's input and the conversation history, respectively.
+    memory_chain = RunnableWithMessageHistory(
+        chain,
+        get_history,
+        input_messages_key="input",
+        history_messages_key="history",
+    )
 
     print("\n--- Module 4: Memory Chat ---")
     print("I'm your trip planner. Tell me your name, destination, budget, and interests.")
@@ -121,15 +115,11 @@ def run_memory_chat() -> str:
             continue
 
         try:
-            if memory_chain is not None:
-                # The session_id tells the wrapper which saved history to load and update.
-                response = memory_chain.invoke(
-                    {"input": user_text},
-                    config={"configurable": {"session_id": session_id}},
-                )
-            
-            else:
-                response = llm.invoke(user_text)
+            # The session_id tells the wrapper which saved history to load and update.
+            response = memory_chain.invoke(
+                {"input": user_text},
+                config={"configurable": {"session_id": session_id}},
+            )
             assistant_reply = _response_text(response)
             # Show a placeholder if the model returned nothing.
             if not assistant_reply:

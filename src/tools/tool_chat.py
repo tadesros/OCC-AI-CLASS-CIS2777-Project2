@@ -37,6 +37,12 @@ def calculate_tip(bill: float, percent: float) -> str:
     tip = bill * percent / 100
     return f"Tip on ${bill:.2f} at {percent:g}% = ${tip:.2f} (total ${bill + tip:.2f})"
 
+# Shown when the request doesn't match any tool, so the user knows what to ask.
+HELP_MESSAGE = (
+    "I can add two numbers, convert a temperature between C and F, or calculate a tip. "
+    "Try: 'what is 2 plus 3', '100 celsius to F', or '20% tip on $45'."
+)
+
 # `TOOLS` is a dictionary that maps tool names to their corresponding functions.
 TOOLS = {
     "add_numbers": add_numbers,
@@ -90,17 +96,18 @@ def run_tool_chat() -> str:
                 "value and numbers must be plain numbers, not strings. "
                 'Examples: {{"tool": "add_numbers", "args": {{"left": 2, "right": 3}}}} '
                 'and {{"tool": "convert_temperature", "args": {{"value": 34, "unit": "F"}}}} '
-                'and {{"tool": "calculate_tip", "args": {{"bill": 45, "percent": 20}}}}',
+                'and {{"tool": "calculate_tip", "args": {{"bill": 45, "percent": 20}}}}. '
+                "If the request does not match any tool (for example a greeting or a "
+                'general question), return {{"tool": "none", "args": {{}}}}.',
             ),
             ("human", "{input}"),
         ]
     )
-    if hasattr(llm, "__or__"):
-        router = router_prompt | llm
-    else:
-        router = None
+    # Chain the prompt and model. The model's reply is JSON naming a tool.
+    router = router_prompt | llm
 
     print("\n--- Module 5: Tool Chat ---")
+    print(HELP_MESSAGE)
     print("Type 'menu' to return to the main menu or 'exit' to quit.\n")
 
     while True:
@@ -115,24 +122,37 @@ def run_tool_chat() -> str:
             return "menu"
 
         try:
-            if router is not None:
-                response = router.invoke({"input": user_text})
-            else:
-                response = llm.invoke(
-                    f"Return valid JSON with keys 'tool' and 'args'. User input: {user_text}"
-                )
+            response = router.invoke({"input": user_text})
+        except Exception as exc:  # Keep the app usable even if Ollama is down.
+            print(f"Assistant: (model unavailable: {exc})")
+            continue
+
+        try:
             raw = _response_text(response)
             payload = json.loads(raw)
-            tool_name = payload.get("tool")
-            tool_args = payload.get("args", {})
-            if not isinstance(tool_args, dict):
-                tool_args = {}
+            if not isinstance(payload, dict):
+                raise ValueError("reply was not a JSON object")
+        except ValueError:  # json.JSONDecodeError is a kind of ValueError.
+            print(f"Assistant: Sorry, I couldn't understand that. {HELP_MESSAGE}")
+            continue
 
-            # Show which tool the model picked and the arguments it sent.
-            print(f"[Tool selected: {tool_name} | args: {json.dumps(tool_args)}]")
+        tool_name = payload.get("tool")
+        tool_args = payload.get("args", {})
+        if not isinstance(tool_args, dict):
+            tool_args = {}
 
+        # Off-topic request (e.g. "hello"): the model picked "none" or a tool
+        # that doesn't exist, so explain what the tools can do instead.
+        if not isinstance(tool_name, str) or tool_name not in TOOLS:
+            print(f"Assistant: {HELP_MESSAGE}")
+            continue
+
+        # Show which tool the model picked and the arguments it sent.
+        print(f"[Tool selected: {tool_name} | args: {json.dumps(tool_args)}]")
+
+        try:
             assistant_reply = _call_tool(tool_name, tool_args)
-        except Exception as exc:  # Graceful fallback if the model reply is not valid JSON.
-            assistant_reply = f"(tool router unavailable: {exc}) You said: {user_text}"
+        except (TypeError, ValueError) as exc:  # Missing or non-numeric arguments.
+            assistant_reply = f"I picked {tool_name}, but couldn't use those values ({exc}). {HELP_MESSAGE}"
 
         print(f"Assistant: {assistant_reply}")
