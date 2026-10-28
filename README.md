@@ -93,6 +93,35 @@ src/
   chains/            Templated and structured-output chains
   chat/              Basic chat and memory chat
   tools/             Tool chat and its tools
+tests/               Automated tests for non-LLM logic (pytest)
 requirements.txt     Pinned Python dependencies
 ```
+
+## Running the tests
+
+The tests cover logic that does not call the model: the tool functions, the structured-output validation, and command-line parsing. They do not need Ollama to be running.
+
+```powershell
+python -m pytest tests -v
+```
+
+Run this from the project root with the virtual environment active.
+
+### Running a single test file
+
+Pass the file path instead of the folder:
+
+```powershell
+python -m pytest tests/test_tools.py -v
+python -m pytest tests/test_validation.py -v
+python -m pytest tests/test_parser.py -v
+```
+
+| Test file | What it covers |
+|---|---|
+| `tests/test_tools.py` | Tool functions and the tool dispatcher |
+| `tests/test_validation.py` | Structured-output validation |
+| `tests/test_parser.py` | Command-line argument parsing |
+
+To run one test by name, add `::` and the function name, for example `python -m pytest tests/test_tools.py::test_calculate_tip -v`.
 
