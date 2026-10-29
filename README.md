@@ -63,6 +63,33 @@ With no mode, this opens the interactive main menu. You can also run a mode dire
 
 Run `python -m src.main --help` to list every mode.
 
+### Troubleshooting startup
+
+Run the application from the project root with:
+
+```powershell
+python -m src.main
+```
+
+Do not add `main` after the command. `main` is the Python module being run,
+not one of the application's modes. To start a specific mode, use one of the
+commands listed above, such as `python -m src.main chat`.
+
+If Python reports `No module named dotenv`, select the same interpreter used
+by your terminal in VS Code, then install the project dependencies:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+If a chat reports that Ollama is unavailable, confirm that Ollama is installed,
+running, and that the model name is spelled exactly `llama3.2`:
+
+```powershell
+ollama pull llama3.2
+ollama list
+```
+
 ### Main menu
 
 ```
